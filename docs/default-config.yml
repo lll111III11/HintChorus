@@ -67,6 +67,7 @@ offset_row_height: 40
 offset_sign: 1
 # offsets 模式量文本宽度用的字号(游戏提示默认约 20), 用于估算每行实际占几个视觉行
 offset_font_size: 20
+lock_slot_positions: true
 # 易变区行数(一次性提示 + 吸收进来的原生提示): 多了丢最老的, 少了补空行
 volatile_rows: 3
 # 同一个插件/模块最多占几行: 1=一行(顺序稳定) | 0=不限

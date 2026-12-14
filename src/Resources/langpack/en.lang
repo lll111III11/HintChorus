@@ -272,25 +272,20 @@ lang.reloaded = [HintChorus] Language packs reloaded: {0} languages. {1}
 lang.unknown = [HintChorus] Unknown language action: {0}\n{1}
 lang.dir = [HintChorus] External language pack directory: {0}
 
-# ── Active refresh / system snapshots / security ──────────────────────
+# ── Active refresh / security ─────────────────────────────────────────
 cmd.helpRefresh = Hint refresh: skip the 50 ms collection window and refresh the UI immediately
-cmd.helpSnap = Hint snap [list|create|restore <name|latest>|restart]: system snapshots (Beta)
 cmd.refreshOk = [HintChorus] Immediate refresh requested.
 cmd.refreshDenied = [HintChorus] Active refresh is disabled, or the merge core is not running.
-snap.header = [HintChorus] System snapshots (Beta) | max {0} | every {1} h
-snap.item = [{0}] {1} | {2} | {3}
-snap.empty = [HintChorus] No snapshots yet.
-snap.created = [HintChorus] Snapshot created: {0}
-snap.createFailed = [HintChorus] Snapshot failed: {0}
-snap.restored = [HintChorus] Restored {0}: {1} files written, {2} skipped.
-snap.lockedHint = locked while running (replace manually after restart):
-snap.notFound = [HintChorus] Snapshot not found: {0}
-snap.restartPrompt = A restart is required: type Hint snap restart to restart now, or restart manually.
-snap.restarting = [HintChorus] Restarting the server...
-snap.restartFailed = [HintChorus] Restart failed: {0}
-snap.usage = Usage: Hint snap [list|create|restore <name|latest>|restart]
-snap.total = In use {0}/{1} | total {2}
-snap.spaceWarn = Snapshot notice: at the current size, {1} snapshots take about {0} of disk; lower snapshot_max_count or disable snapshot_include_plugins if space is tight.
-plugin.reportSnapshot = Snapshot: {0} | every {1}h | max {2} | latest {3}
 plugin.reportSecurity = Security: {0}
 plugin.reportDetailedHeader = [HintChorus] Effective configuration (detailed boot):
+
+# ── HC Virtual ID virtual layer ───────────────────────────────────────
+cmd.helpVid = Hint vid [id|sync] — inspect the HC Virtual ID virtual layer (caller / call site / hits / async sync queue)
+cmd.vidHeader = [HC Virtual ID] {0} virtual IDs | pending sync {1} | total synced {2}
+cmd.vidLine =   {0}  {1}  {2} · {3}  hits {4}
+cmd.vidMore =   ... {0} more omitted; use Hint vid <id> for details
+cmd.vidDetail = HC Virtual ID {0}\n  surface: {1}\n  plugin: {2}\n  call site: {3}\n  granularity: {4}\n  hits: {5}\n  first seen: {6}\n  last seen: {7}\n  alias: {8}\n  merged into: {9}
+cmd.vidNotFound = HC Virtual ID not found: {0}
+cmd.vidEmpty = The HC Virtual ID catalog is empty: no plugin has sent UI through the virtual layer yet
+cmd.vidSync = HC Virtual ID synchronized {0} queued writes, {1} still pending
+cmd.vidHint = Tip: Hint vid <id> for one record, Hint vid sync to synchronize now

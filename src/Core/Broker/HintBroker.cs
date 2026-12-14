@@ -4,12 +4,14 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using HintChorus.Core.Enums;
 using HintChorus.Core.Diagnostics;
+using HintChorus.Core.HtmlUi;
 using HintChorus.Core.Interfaces;
 using HintChorus.Core.Layout;
 using HintChorus.Core.Localization;
 using HintChorus.Core.Models;
 using HintChorus.Core.Transport;
 using HintChorus.Core.Utilities;
+using HintChorus.Core.Virtualization;
 using Hints;
 using LabApi.Features.Console;
 using Logger = LabApi.Features.Console.Logger;
@@ -98,6 +100,9 @@ public sealed class HintBroker : IHintBroker
 	private readonly Dictionary<ReferenceHub, PlayerState> _states = new Dictionary<ReferenceHub, PlayerState>(HubComparer.Instance);
 
 	private readonly HashSet<Hint> _ownHints = new HashSet<Hint>();
+
+	/// <summary>指定插件的 HTML/CSS 模板 → 游戏内 DisplayKit 元素 UI。</summary>
+	private readonly HtmlUiRenderer _htmlUi = new HtmlUiRenderer();
 
 	private readonly object _sync = new object();
 
@@ -238,6 +243,12 @@ public sealed class HintBroker : IHintBroker
 
 	/// <summary>偏移模式下量宽度用的字号(游戏提示默认约 20)。</summary>
 	public float OffsetFontSize { get; set; } = 20f;
+
+	/// <summary>
+	/// <b>不自动避让</b>(默认开): 每个归属首次出现时锁定行号, 新 UI 出现/消失都不会推动
+	/// 已经显示在屏幕上的旧 UI; 关掉退回"按当前内容自然堆叠"的旧行为。
+	/// </summary>
+	public bool LockSlotPositions { get; set; } = true;
 
 	/// <summary>易变区行数(一次性提示 + 吸收进来的原生提示)。多了丢最老的, 少了补空行。</summary>
 	public int VolatileRows { get; set; } = 3;
@@ -640,6 +651,9 @@ public sealed class HintBroker : IHintBroker
 			return;
 		}
 		float time = Time.time;
+		// HC Virtual ID 异步同步点：插件调用真实 UI API 时只入队，这里统一落到各自信口，
+		// 再走下面的合并渲染 —— 调用方已在入队后立即返回。
+		VirtualUiQueue.Synchronize(time);
 		if (full)
 		{
 			try
@@ -653,6 +667,7 @@ public sealed class HintBroker : IHintBroker
 					}
 				}
 				HintTakeover.Prune(alive);
+				_htmlUi.Prune(alive);
 			}
 			catch (Exception)
 			{
@@ -923,6 +938,9 @@ public sealed class HintBroker : IHintBroker
 
 		/// <summary>该归属的<b>锁定行号</b>(首次出现时分配, 之后不再变动)。</summary>
 		public int FixedRow;
+
+		/// <summary>该归属已被 HTML UI 接管（改走 DisplayKit，不进入 TMP 合并文本）。</summary>
+		public bool HtmlRouted;
 	}
 
 	/// <summary>
@@ -1113,6 +1131,35 @@ public sealed class HintBroker : IHintBroker
 			anyContent = true;
 		}
 		// ── 装配最终行列表(行装配是纯函数, 可离线验证"块高恒定") ──
+		// ── HTML UI 接管：范围内插件的行交给 DisplayKit 元素 UI，不再进入原生 TMP 提示块 ──
+		Dictionary<string, List<string>>? htmlOwners = null;
+		if (_htmlUi.HasBindings && owners.Count > 0)
+		{
+			for (int hi = owners.Count - 1; hi >= 0; hi--)
+			{
+				OwnerBucket bucket = owners[hi];
+				if (bucket.Lines.Count == 0 || !_htmlUi.IsRouted(bucket.Owner)) continue;
+				if (htmlOwners == null) htmlOwners = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+				htmlOwners[bucket.Owner] = new List<string>(bucket.Lines);
+				bucket.HtmlRouted = true;
+				owners.RemoveAt(hi);
+			}
+		}
+		if (_htmlUi.HasBindings)
+		{
+			_htmlUi.Render(hub, htmlOwners);
+		}
+		anyContent = false;
+		foreach (OwnerBucket bucket in owners)
+		{
+			if (bucket.Lines.Count > 0) { anyContent = true; break; }
+		}
+		if (!anyContent && (nativeLines.Count > 0 || transientLines.Count > 0)) anyContent = true;
+		if (!anyContent)
+		{
+			return false;
+		}
+
 		// 位置分区: 底部档必须最后输出(提示块底部锚定 —— 只有最后的行才贴着屏幕底),
 		// 其余档位先输出, 靠行级 <voffset> 被"拉"到各自的绝对位置。
 		bool padRows = (Layout != LayoutMode.Compact);
@@ -1130,9 +1177,9 @@ public sealed class HintBroker : IHintBroker
 			LogLayout(owners, nativeLines, transientLines);
 		}
 
-		if (HasPositionedRows(rows))
+		if (HasPositionedRows(rows) || LockSlotPositions)
 		{
-			composite = ComposePositionedBlock(rows, ScreenHeightUnits, OffsetRowHeight, OffsetSign, MeasureVisualRows);
+			composite = ComposePositionedBlock(rows, ScreenHeightUnits, OffsetRowHeight, OffsetSign, MeasureVisualRows, LockSlotPositions);
 		}
 		else if (Layout == LayoutMode.Offsets)
 		{
@@ -1307,6 +1354,12 @@ public sealed class HintBroker : IHintBroker
 
 		if (bottomOwners.Count > 0 || nativeLines.Count > 0 || transientLines.Count > 0)
 		{
+			// 不自动避让: 常驻归属按锁定行号从上到下排列(行号大的在上),
+			// 这样输出顺序与"行号 = 绝对行位"一致, voffset 不必交换行序。
+			if (LockSlotPositions && bottomOwners.Count > 1)
+			{
+				bottomOwners.Sort(static (OwnerBucket a, OwnerBucket b) => b.FixedRow.CompareTo(a.FixedRow));
+			}
 			AppendGroupRows(rows, bottomOwners, HintPosition.Default, padRows, nativeLines, transientLines, ref anyContent);
 		}
 
@@ -1339,9 +1392,10 @@ public sealed class HintBroker : IHintBroker
 
 		anyContent |= partAny;
 
-		// 逐行标注"锁定行号": 易变区占底部前几行, 其后每个归属按它自己的锁定行号排。
+		// 逐行标注"锁定行号": 常驻归属从底部第 0 行开始, 易变区单独标记。
 		// 行号一旦分配就不再变动 —— 这正是"位置固定后不允许挪动"的落点。
 		int perOwner = ((RowsPerPlugin <= 0) ? int.MaxValue : RowsPerPlugin);
+		int spacing = (perOwner == int.MaxValue) ? 1 : Math.Max(1, perOwner);
 		int index = 0;
 
 		int volatileCount = padRows
@@ -1351,6 +1405,7 @@ public sealed class HintBroker : IHintBroker
 		while (index < volatileCount && index < part.Count)
 		{
 			part[index].FixedRow = index;
+			part[index].IsVolatile = true;
 			index++;
 		}
 
@@ -1358,17 +1413,18 @@ public sealed class HintBroker : IHintBroker
 		{
 			int take = Math.Min(bucket.Lines.Count, perOwner);
 			int reserve = padRows ? Math.Min(bucket.Units, perOwner) : take;
+			int ownerRowBase = bucket.FixedRow * spacing;
 
 			for (int k = 0; k < take && index < part.Count; k++, index++)
 			{
-				part[index].FixedRow = bucket.FixedRow;
+				part[index].FixedRow = ownerRowBase + k;
 			}
 
 			if (padRows)
 			{
 				for (int k = take; k < reserve && index < part.Count; k++, index++)
 				{
-					part[index].FixedRow = bucket.FixedRow;
+					part[index].FixedRow = ownerRowBase + k;
 				}
 			}
 		}
@@ -1442,7 +1498,8 @@ public sealed class HintBroker : IHintBroker
 	/// 因为提示块是底部锚定的, 自然堆叠下每行都有确定的初始位置。</para>
 	/// </summary>
 	internal static string ComposePositionedBlock(
-		List<LayoutRow> rows, float screenHeight, float rowHeight, float sign, Func<string, int> measureRows)
+		List<LayoutRow> rows, float screenHeight, float rowHeight, float sign, Func<string, int> measureRows,
+		bool lockDefaultRows = false)
 	{
 		if (rows == null || rows.Count == 0)
 		{
@@ -1474,11 +1531,40 @@ public sealed class HintBroker : IHintBroker
 		// 与这个位置区里当前有多少行【完全无关】。因此:
 		//   · 别的插件出现/消失/内容变化, 都不会推动已经锁定的行;
 		//   · 这就是"位置一旦固定即锁定, 不允许挪动"。
+		// 不自动避让: 常驻区从底部第 0 行向上排; 易变区固定在常驻区之上。
+		// persistentSlots 只统计常驻行, 与当前有没有一次性提示无关。
+		int persistentSlots = 0;
+		int volatileTotal = 0;
+		if (lockDefaultRows)
+		{
+			for (int i = 0; i < count; i++)
+			{
+				if (rows[i].IsVolatile)
+				{
+					volatileTotal++;
+				}
+				else if (rows[i].Position.IsDefault)
+				{
+					persistentSlots = Math.Max(persistentSlots, rows[i].FixedRow + 1);
+				}
+			}
+		}
+
 		List<string> outLines = new List<string>(count);
+		int volatileSeen = 0;
 		for (int i = 0; i < count; i++)
 		{
+			int volatileIndex = rows[i].IsVolatile ? volatileSeen++ : -1;
 			if (rows[i].Text.Length == 0)
 			{
+				continue;
+			}
+
+			// 易变区里自带绝对位置标签的文本(例如聊天 HUD 的 <voffset=1900><align=left>)：
+			// 原样放行, 不再叠加合并器的 voffset, 否则两个偏移会相加把整块顶出屏幕。
+			if (volatileIndex >= 0 && LooksSelfPositioned(rows[i].Text))
+			{
+				outLines.Add(rows[i].Text);
 				continue;
 			}
 
@@ -1493,11 +1579,33 @@ public sealed class HintBroker : IHintBroker
 				continue;
 			}
 
-			// 默认位置(未声明任何位置)的行: 沿用原有"底部自然堆叠", 不参与锁定摆放 ——
-			// 这样"全部默认"时的观感与旧版一致, 不会因为引入锁定而倒转顺序。
+			// 默认位置(未声明任何位置)的行:
+			//   · 不自动避让(默认) → 按锁定行号固定摆放, 新 UI 出现不会推动旧 UI;
+			//   · 关闭时 → 沿用原有"底部自然堆叠"。
 			if (position.IsDefault)
 			{
-				outLines.Add(rows[i].Text);
+				if (!lockDefaultRows)
+				{
+					outLines.Add(rows[i].Text);
+					continue;
+				}
+
+				// 易变区在上, 输出顺序本身是从上到下; 行号按相反方向分配,
+				// 让第 0 条临时提示落在最上面, 最后一条贴着常驻区。
+				int defaultRow = volatileIndex >= 0
+					? persistentSlots + (volatileTotal - 1 - volatileIndex)
+					: Math.Max(0, rows[i].FixedRow);
+				float defaultDesired = defaultRow * unit;
+				float defaultDelta = defaultDesired - natural[i];
+				if (Math.Abs(defaultDelta) < 0.5f)
+				{
+					outLines.Add(rows[i].Text);
+				}
+				else
+				{
+					float defaultVOffset = defaultDelta * ((sign < 0f) ? -1f : 1f);
+					outLines.Add("<voffset=" + defaultVOffset.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + ">" + rows[i].Text);
+				}
 				continue;
 			}
 
@@ -1593,6 +1701,9 @@ public sealed class HintBroker : IHintBroker
 		/// 这是"位置一旦固定即锁定"的实现基础。</para>
 		/// </summary>
 		public int FixedRow;
+
+		/// <summary>易变区行(一次性提示 / 吸收的原生提示): 固定在常驻区之上, 不参与常驻行号。</summary>
+		public bool IsVolatile;
 	}
 
 	/// <summary>
@@ -1871,5 +1982,13 @@ public sealed class HintBroker : IHintBroker
 				UiLog.Report("BrokerLoop", ex);
 			}
 		}
+	}
+
+	/// <summary>文本是否自带绝对位置标签（聊天 HUD 等自定位文本）。</summary>
+	private static bool LooksSelfPositioned(string text)
+	{
+		string trimmed = text.TrimStart();
+		return trimmed.StartsWith("<voffset", StringComparison.OrdinalIgnoreCase)
+			|| trimmed.StartsWith("<pos", StringComparison.OrdinalIgnoreCase);
 	}
 }

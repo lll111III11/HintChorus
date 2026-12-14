@@ -24,6 +24,12 @@ public static class UiIsolation
 
 	public static IUiIdCatalog UiIds => UiIdCatalog.Instance;
 
+	/// <summary><b>HC Virtual ID</b> 目录 —— <see cref="UiIds"/> 的正式名称别名。</summary>
+	public static IUiIdCatalog VirtualIds => HcVirtualId.Catalog;
+
+	/// <summary>HC Virtual ID 异步同步队列中仍在等待落盘的写入数。</summary>
+	public static int PendingVirtualSync => HcVirtualId.PendingSyncCount;
+
 	public static IReadOnlyList<UiSurfaceDescriptor> Surfaces => UiSurfaceRegistry.All;
 
 	public static bool IsSssForceRewriteEnabled => Service.IsSssForceRewriteEnabled;

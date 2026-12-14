@@ -5,6 +5,7 @@ using HintChorus.Core.Identity;
 using HintChorus.Core.Interfaces;
 using HintChorus.Core.Layout;
 using HintChorus.Core.Utilities;
+using HintChorus.Core.Virtualization;
 using UnityEngine;
 
 namespace HintChorus.Core.Models;
@@ -88,7 +89,17 @@ public sealed class UiSlot : IUiSlot
 		_origin = origin;
 	}
 
+	/// <summary>
+	/// <b>HC Virtual ID 写入入口</b>：插件调用真实 UI API 时，内容先进入虚拟层的异步同步队列，
+	/// 调用方立即返回；主循环（40ms）再把排队内容落到本信口并合并渲染。
+	/// </summary>
 	internal void Push(string text, float now, float duration)
+	{
+		VirtualUiQueue.Enqueue(this, text, now, duration);
+	}
+
+	/// <summary>由 <see cref="VirtualUiQueue"/> 在同步点调用：真正写入本信口。</summary>
+	internal void ApplyDeferredPush(string text, float now, float duration)
 	{
 		float num = Math.Min(Math.Max(duration, 0.5f), _maxDuration);
 		if (Id.Surface == UiSurface.Hint)

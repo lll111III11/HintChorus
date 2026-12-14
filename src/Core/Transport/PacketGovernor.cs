@@ -186,10 +186,6 @@ internal static class PacketGovernor
             {
                 return true;
             }
-            if (((UnityEngine.Object)singleton).GetInstanceID() == 0)
-            {
-                return true;
-            }
             if (message.netId != ((NetworkBehaviour)singleton).netId
                 || message.componentIndex != ((NetworkBehaviour)singleton).ComponentIndex)
             {

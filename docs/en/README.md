@@ -3,26 +3,32 @@
 
 | Language | Entry |
 | --- | --- |
-| **中文（主）** | [仓库首页中文说明](../../README.md) ｜ [完整技术文档](../zh/README.md) |
-| **English**（secondary） | this page |
-| **Français** | [docs/fr/README.md](../fr/README.md) |
-| **Русский** | [docs/ru/README.md](../ru/README.md) |
-| **Español** | [docs/es/README.md](../es/README.md) |
-| **Multilingual / 多语言** (all 22 client languages + translation files) | [docs/languages.md](../languages.md) |
+| 中文 | [仓库首页中文说明](../../README.md) ｜ [完整技术文档](../zh/README.md) |
+| English | this page |
+| Français | [docs/fr/README.md](../fr/README.md) |
+| Русский | [docs/ru/README.md](../ru/README.md) |
+| Español | [docs/es/README.md](../es/README.md) |
+| Multilingual / 多语言 (all 22 client languages + translation files) | [docs/languages.md](../languages.md) |
 
 ---
 
-# HintChorus — dynamic UI isolation layer for SCP:SL
+# HintChorus — virtual UI layer for SCP:SL (HC Virtual ID)
 
 **Let unrelated plugins share one screen without any of them changing a line of code.**
 > **Keywords**: SCP:SL ｜ SCP Secret Laboratory ｜ LabAPI ｜ EXILED ｜ hint ｜ HUD ｜ hint framework ｜ hint isolation ｜ UI isolation ｜ multiple plugins ｜ hints overwriting each other ｜ hint position ｜ plugin compatibility ｜ zero code changes ｜ CC0
 
 
+> **15.0.0.0 (Beta, 2026-12-14): adapted for the SCP:SL 15.0.0 public beta (LabAPI 2.0 / DisplayKit); the official 15.0.0 release is still pending and this build will keep tracking it.** Adds HTML + CSS templates → in-game DisplayKit element UI for selected plugins (EXPAS included).
+
 > The game exposes exactly **one** hint channel, and the last writer wins. HintChorus turns that single
 > channel into **independent slots**, one per caller, attributed automatically from the call stack —
 > so a plugin that just calls `SendHint` / `SendBroadcast` works as-is, and stops clobbering everyone else.
 
-> **15.0.0 — UI Middle Layer & Real Language Packs**
+> **14.2.9.6 — HC Virtual ID virtual layer**
+>
+> HintChorus is formally a **virtual UI layer**. Plugin calls (`SendHint` / `Show` / `SendBroadcast` / console / CASSIE / admin chat / hit marker) still behave like real API calls and return immediately; each write derives a deterministic **HC Virtual ID** from `surface + caller + call site`, enters an async sync queue, and is applied to its own slot by the 40 ms main loop before merged rendering and single-writer emission. Use `Hint vid [id|sync]` to inspect or synchronize. The 15.0.0 notes below are kept for history.
+
+> **15.0.0 (history) — UI Middle Layer & Real Language Packs**
 >
 > HintChorus is in Beta: usable on regular production servers, but keep an eye on it.
 >

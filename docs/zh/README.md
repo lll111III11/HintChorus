@@ -1,43 +1,46 @@
 <!-- language tabs -->
-**语言 / Language：** **中文（主）** ｜ [English](../en/README.md)
+**语言 / Language：** **中文** ｜ [English](../en/README.md) ｜ [Français](../fr/README.md) ｜ [Русский](../ru/README.md) ｜ [Español](../es/README.md) ｜ [多语言 / Multilingual](../languages.md)
 
 > 本页是完整的中文技术文档（含 API 写法大全）。仓库入口见 [根目录 README](../../README.md)。
 
 ---
-# HintChorus —— SCP:SL 动态 UI 隔离底层（LabAPI）
+# HintChorus —— SCP:SL UI 虚拟层（HC Virtual ID · LabAPI）
 
 | 位置 | 路径 |
 | --- | --- |
 | 源码（桌面） | `<HintChorus>` + `<HintChorus.Bootstrap>` |
 | 源码（工作区） | `...\work-mode-projects\<项目>\HintChorus` + `HintChorus.Bootstrap` |
 | 部署 | `<AppData>\SCP Secret Laboratory\LabAPI\plugins\global\HintChorus.dll` |
-| UiId 明细 | `...\LabAPI\configs\<端口>\HintChorus\uiids.yml` |
+| HC Virtual ID 明细 | `...\LabAPI\configs\<端口>\HintChorus\uiids.yml` |
 | 引导器状态 | `...\LabAPI\configs\<端口>\HintChorus\bootstrap.state` |
 
 > `plugins\global\` 对 7400 / 7777 等**所有端口**生效，一次部署全端口覆盖。
 
 **定位：纯 API 底层。只提供接口、调度与一个兼容回退命令（`Hint orvs`），不含任何玩家玩法逻辑。**
 
-> **15.0.0（2026-11-23）版本更新：真正的语言包 + UI 中间层。**
-> 所有运行时文案进入内嵌语言包（`en`/`zh`/`fr`/`ru`/`es`，各 193 个 key）；外部 `configs/<端口>/HintChorus/lang/<code>.lang` 可逐 key 覆盖、可新增任意语言，缺行按「请求语言 → 主代码 → en → zh」回退；`Hint lang reload` 热重载。
-> 新增 [15.0-hint-internals.md](../15.0-hint-internals.md)：`HintDisplay.Show` → `HintMessage` 的逐字节线格式、20 种参数、3 种效果、`SuppressedReceivers` 官方静音开关与 15.0 核对清单。
-> 补丁仲裁、快照拦回、护盾、抢加载 `0.dll` 与 `Hint orvs` 回退保持不变。
+> **15.0.0.0（Beta，2026-12-14）：适配 SCP:SL 15.0.0 公共测试版（LabAPI 2.0 / DisplayKit）；15.0.0 正式版尚未发布，本版本仍在等待并跟进后续 15.0.0 正式版。** 新增 HTML + CSS 模板 → 游戏内 DisplayKit 元素 UI（按指定插件生效，EXPAS 已纳入）。
+
+> **14.2.9.6（2026-12-10）HC Virtual ID 虚拟层。**
+> UiId 体系正式定名 **HC Virtual ID**；插件调用真实 UI API 时立即返回，写入实际进入虚拟队列，由主循环每 40ms 异步同步到各自信口后合并渲染。
+> 新增 `Hint vid [编号|sync]` 查看虚拟 ID / 立即同步；五语语言包同步更新。
 > 出问题时用 `Hint orvs native` 退回，或直接移出/删除 HintChorus 后重启。
 
 ---
 
-## 一、动态 UIID 系统（核心）
+## 一、HC Virtual ID 虚拟层（核心）
 
 两个插件都写 `Player.SendHint(文本, 时长秒)`，游戏只给一个全局提示口，谁后发谁覆盖。
 
-**解法：给每个注册点派生确定性 UUID（UiId），每个 UiId 独占一个"信口"。**
+**解法：拦截层把真实 UI 调用接住，按「表面 + 调用方 + 注册点」派生 HC Virtual ID；每次写入先进入异步同步队列，调用方立即返回，主循环每 40ms 统一落到该 ID 专属信口，再由唯一写者合并下发。**
 
 ```
 插件 A 的某个方法 ─┐
-插件 B 的某个方法 ─┼─→ 拦截层截获 ─→ 解析调用栈 ─→ 派生 UiId ─→ 各自独立信口
+插件 B 的某个方法 ─┼─→ 拦截层截获 ─→ 解析调用栈 ─→ 派生 HC Virtual ID ─→ 各自独立信口
 插件 C 的某个方法 ─┘                                    │
                                               HintBroker 唯一写者合并下发
 ```
+
+> **异步同步**：`UiSlot.Push` 不再直接改状态，而是进入 `VirtualUiQueue`；`HintBroker` 每 40ms 的同步点统一应用。因此同一帧内多个插件重发、调用方线程卡顿，都不会在调用栈里互相顶掉。控制台 `Hint vid sync` 可手动立即同步。
 
 ```
 UiId = UUIDv5( "HintChorus.UiId/v1" | UI表面 | 程序集 | 注册点 | [IL偏移] )
@@ -271,11 +274,12 @@ layout_mode: rows                  # rows=空行占位 | offsets=算偏移(不�
 offset_row_height: 40              # offsets 模式一行高度(voffset 单位, 整屏约 2140)
 offset_sign: 1                     # offsets 模式方向(整体偏反了就改 -1)
 offset_font_size: 20               # offsets 模式量宽度用的字号
+lock_slot_positions: true          # 不自动避让: 每个 HC Virtual ID 首次出现时锁定行位, 新 UI 不推动旧 UI
 volatile_rows: 3                   # 易变区(一次性提示+原生提示)固定行数
 rows_per_plugin: 1                 # 同一插件最多几行: 1=一行 | 0=不限
 persistent_rows_max: 8             # 常驻区最多补几行空位
 
-# ── 动态 UIID 系统 / 拦截层 ──
+# ── HC Virtual ID 系统 / 拦截层 ──
 intercept_third_party_ui: false    # 拦截层总开关(默认关)
 auto_attribute_third_party_ui: true
 ui_id_granularity: Method          # Assembly | Type | Method | CallSite
@@ -490,7 +494,7 @@ scope.ModuleId;  scope.Count;  scope.IsDisposed;
 // 离开 using → 逆序自动全部注销, 不会漏、不会误清别人的
 ```
 
-### 6.9 UiId 目录（谁、哪个注册点）
+### 6.9 HC Virtual ID 目录（谁、哪个注册点）
 
 ```csharp
 IUiIdCatalog ids = UiIsolation.UiIds;
@@ -507,6 +511,9 @@ ids.Merge("A1B2C3D4", "E5F6A7B8");         // 两个信口合并成一个槽位
 ids.Unmerge("A1B2C3D4");
 ids.FilePath;                              // uiids.yml 路径
 ```
+
+> 控制台等价入口：`Hint vid` 列出全部 HC Virtual ID 与待同步数量，`Hint vid <编号>` 看单条，`Hint vid sync` 立即同步排队写入。
+> 官方别名：`UiIsolation.VirtualIds` / `UiIsolation.PendingVirtualSync` / `HcVirtualId.Name`。
 
 ### 6.10 信口与表面查询
 
@@ -552,7 +559,7 @@ ui.Broker;  ui.Interception;  ui.GetSlots();  ui.UiIds;
 | `HintAlignment` | `Left`（默认，不输出标签）/ `Center` / `Right` |
 | `NativeHintPolicy` | `Isolate`（默认，原生提示也并入隔离信口）/ `PassThrough`（放行原生，会与合并结果交替闪烁） |
 | `UiIdGranularity` | `Assembly` / `Type` / **`Method`** / `CallSite` |
-| `UiSurface` | `Hint` / `Broadcast` / `Console`（预留）/ `Cassie`（预留）/ `ServerSettings` |
+| `UiSurface` | `Hint` / `Broadcast` / `Console` / `Cassie` / `AdminChat` / `HitMarker` / `ServerSettings`（均已接管） |
 | `HintOrigin` | `Plugin` / `Attributed` / `Native` / `Transient` |
 
 ### 6.14 什么都没做也能生效（给存量插件）

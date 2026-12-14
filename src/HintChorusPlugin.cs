@@ -13,7 +13,6 @@ using HintChorus.Core.Interception;
 using HintChorus.Core.Localization;
 using HintChorus.Core.ServerSpecific;
 using HintChorus.Core.Setup;
-using HintChorus.Core.Snapshots;
 using HintChorus.Core.Templates;
 using HintChorus.Core.Transport;
 using HintChorus.Core.Updates;
@@ -94,6 +93,9 @@ public sealed class HintChorusPlugin : Plugin<HintChorusPlugin.PluginConfig>
 
 		[Description("offsets 模式量文本宽度用的字号(游戏提示默认约 20), 用于估算每行实际占几个视觉行")]
 		public float OffsetFontSize { get; set; } = 20f;
+
+		[Description("不自动避让(默认开): 每个归属首次出现时锁定行位, 新 UI 出现/消失不会推动已显示的旧 UI; 关掉退回随内容自然堆叠")]
+		public bool LockSlotPositions { get; set; } = true;
 
 		[Description("易变区行数(一次性提示 + 吸收进来的原生提示): 多了丢最老的, 少了补空行。它是别人进出不影响常驻 UI 的关键")]
 		public int VolatileRows { get; set; } = 3;
@@ -284,23 +286,6 @@ public sealed class HintChorusPlugin : Plugin<HintChorusPlugin.PluginConfig>
 
 		[Description("启动时输出详细引导(默认关): 在控制台打印生效配置摘要, 便于核对默认值与改动")]
 		public bool StartupDetailedConsole { get; set; }
-
-		// ── 系统快照(Beta) ────────────────────────────────────────────────────
-
-		[Description("系统快照(默认开, Beta): 定时把插件配置、插件主体与依赖复制到 configs/<端口>/HintChorus/snapshots, 可用 Hint snap 回溯")]
-		public bool EnableSystemSnapshot { get; set; } = true;
-
-		[Description("快照间隔(小时, 默认 1)")]
-		public float SnapshotIntervalHours { get; set; } = 1f;
-
-		[Description("快照最大保留数量(默认 72)")]
-		public int SnapshotMaxCount { get; set; } = 72;
-
-		[Description("快照包含插件主体与依赖 DLL(默认开): 关掉只备份配置文件, 体积更小")]
-		public bool SnapshotIncludePlugins { get; set; } = true;
-
-		[Description("启动后立即保存一份快照(默认开)")]
-		public bool SnapshotOnStartup { get; set; } = true;
 	}
 
 	private CoroutineHandle _guardianLoop;
@@ -415,7 +400,6 @@ public sealed class HintChorusPlugin : Plugin<HintChorusPlugin.PluginConfig>
 			+ "\n" + Lang.Format("plugin.reportLogs", base.Config.EnableCrashReportLog, base.Config.EnableDetailedUiLog, base.Config.DetailedUiLogPerPlayer)
 			+ "\n" + Lang.Format("plugin.reportLanguage", LanguagePack.Report)
 			+ "\n" + Lang.Format("plugin.reportCandidates", string.Join(", ", HintFallback.Candidates()))
-			+ "\n" + Lang.Format("plugin.reportSnapshot", base.Config.EnableSystemSnapshot, base.Config.SnapshotIntervalHours, base.Config.SnapshotMaxCount, SystemSnapshot.LastName)
 			+ "\n" + Lang.Format("plugin.reportSecurity", NetworkSecurity.Status());
 	}
 
@@ -569,7 +553,6 @@ public sealed class HintChorusPlugin : Plugin<HintChorusPlugin.PluginConfig>
 				UiInterception.Tick();
 				CompatibilityMode.Tick();
 				PacketGovernor.Tick();
-				SystemSnapshot.Tick();
 			}
 			catch (Exception ex)
 			{

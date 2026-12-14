@@ -3,6 +3,41 @@
 本项目已从 **alpha** 进入 **beta**：可以进入正常的生产服务器，但仍需**谨慎使用**；
 一旦出现异常，请立即按本文末尾的「回退」步骤退回上一版本或关闭插件。
 
+## 15.0.0.0 (2026-12-14)
+
+> **状态：适配 SCP:SL 15.0.0 公共测试版（Beta）。15.0.0 正式版尚未发布，本版本仍在等待并跟进后续 15.0.0 正式版。**
+
+- **适配 SCP:SL 15.0.0 公共测试版**：游戏主体程序集由 `Assembly-CSharp.dll` 迁移到 `Northwood.SCPSL.dll`，`GameCore.Version` 迁至 `Northwood.Versioning.dll`，`MEC` 迁至 `DigitalDust.dll`；编译引用已同步切换，16 个 Harmony 补丁在新程序集上全部验证安装成功，插件已随 15.0 beta 服务器正常启用。
+- **HTML + CSS → DisplayKit 元素 UI（指定插件）**：新增 `HtmlCss` 解析器与 `HtmlUiRenderer`；读取 `sailfar-ui-overrides.json` 与 `templates/*.html/.css`，把登记插件的 Hint 内容自动转换为游戏内 **DisplayKit** 画布 / 文本元素 UI（每玩家独立画布）。EXPAS 已纳入 `auto-expas` / `auto-expas-np` 模板，并在 15.0 beta 服务器实测启用。
+- **配套独立分发**：`PluginTranspiler` 15.0.0 beta 转译器支持 `transpile_all: true`（尝试转译所有旧插件），并带中英双语地区语言检测；GitHub Release 内提供独立 ZIP。
+- **版本对齐**：版本号改为 `15.0.0.0`；更新检查改为要求前三段与当前游戏版本完全一致，避免把历史 `15.0.1` / `15.0.2` 或 `14.2.x` 发行误判为更新。
+- **语言回退**：15.0 移除了 `ReferenceHub.playerPreferences`，原生译文提示无法再读取玩家客户端语言，自动回退服务器默认语言（不抛异常、不影响其它通道）。
+- **移除过期 API**：`PacketGovernor` 不再调用已废弃的 `UnityEngine.Object.GetInstanceID()`，构建恢复 0 警告 0 错误。
+- **补丁校验工具**：`tools/verify-patches.ps1` 改为加载 `Northwood.SCPSL.dll` / `DigitalDust.dll`，可在 15.0 环境直接验证。
+
+## 14.2.9.8 (2026-12-10)
+
+- **自定位易变文本放行**：易变区（一次性提示 / 原生提示）中自带 `<voffset>` / `<pos>` 的文本不再叠加合并器的行位 voffset，避免聊天 HUD 等绝对定位文本被两次偏移顶出屏幕。
+- 配合 ChatSuite 1.1.1：聊天 HUD 默认左上、小字，位置由 `.chatpos` 或原生 TMP 前缀控制。
+
+## 14.2.9.7 (2026-12-10)
+
+- **不自动避让（新增，默认开）**：新增配置 `lock_slot_positions`。每个归属 / HC Virtual ID 首次出现时锁定行位，之后新 UI 出现、旧 UI 消失或内容增减都不会推动已经显示在屏幕上的 UI。
+- 默认底部区也参与锁定行位：常驻 UI 从底部第 0 行向上固定，易变区（一次性提示 / 原生提示）固定在常驻区之上；对比旧版“默认位置走自然堆叠”，这是本次修复“新 UI 一来旧 UI 就飞走”的核心。
+- 关闭 `lock_slot_positions` 可退回旧的自然堆叠行为；`layout_mode`、`rows_per_plugin` 等既有配置保持兼容。
+
+## 14.2.9.6 (2026-12-10)
+
+- **HC Virtual ID 虚拟层（正式定名）**：UiId 体系正式命名为 **HC Virtual ID**，架构确认为虚拟 UI 层。插件调用 Hint / 广播 / 控制台 / CASSIE / 管理端聊天 / 命中标记时，仍按真实 API 调用并立即返回；写入实际进入 `VirtualUiQueue`，按调用点派生的 HC Virtual ID 排队，由主循环每 40ms 异步同步到各自信口后再合并渲染。
+- **`Hint vid [编号|sync]`**：查看全部 HC Virtual ID（表面 / 插件 / 注册点 / 粒度 / 命中数 / 别名 / 合并），`Hint vid sync` 立即同步排队写入；五语语言包同步新增 9 个 key。
+- **公开入口**：新增 `HcVirtualId` 与 `UiIsolation.VirtualIds` / `UiIsolation.PendingVirtualSync`；启动日志明确报告虚拟层与异步同步队列。
+- 行为说明：UI 内容从“调用即写入”变为“入队后 ≤40ms 同步”，调用方不再在调用栈内改动 UI 状态。
+
+## 14.2.9.5 (2026-12-10)
+
+- **移除系统快照（Beta）**：删除 `enable_system_snapshot` / `snapshot_interval_hours` / `snapshot_max_count` / `snapshot_include_plugins` / `snapshot_on_startup` 配置、`Hint snap` 指令与 `configs/<端口>/HintChorus/snapshots` 目录逻辑。运行时“快照拦回”（UI 覆盖前快照）不受影响。
+- 已存在的 `snapshots/` 目录不会再被读写，可手动删除。
+
 ## 14.2.9.4 (2026-11-25)
 
 - **单次收集/刷新默认改为 50ms**：`hint_refresh_interval` 默认 `0.05`，这段时间内到达的 UI 请求先收集，到点合并成一份、每个玩家只发一次；内容没变仍然不发。
@@ -10,9 +45,7 @@
 - **主动刷新**：新增 `allow_active_refresh`（默认开）与控制台 `Hint refresh`，跳过收集窗口立即合成下发一次。
 - **安全策略**：`enable_network_security`（默认关）+ `allow_hint_packets` / `allow_broadcast_packets` / `allow_cassie_packets` / `allow_rpc_packets`；本层自己合成的复合提示始终放行。
 - **富文本闭合**：`close_rich_text_tags`（默认开）给所有进入 UI 的富文本自动补齐 `</color></size></b></i>` 等闭合标签，防止颜色/字号泄漏到控制台与后续文本。
-- **系统快照（Beta）**：`enable_system_snapshot` 默认开，每小时一份、最多 72 份、启动后先存一份；快照包含 `configs/<端口>`、`plugins/global` 与 `dependencies/global`。控制台 `Hint snap [list|create|restore <名字|latest>|restart]` 可列出、立即创建、回溯并提示重启。实机首份快照 238 个文件 / 33.3 MB。
 - **启动详细引导**：`startup_detailed_console`（默认关）在控制台打印生效配置摘要。
-- **快照提醒**：按当前单份体积估算满额占用，超过 2GB 时控制台明确告警；`Hint snap list` 顶部显示已用份数与合计体积。
 
 ## 14.2.9.3 (2026-11-25)
 

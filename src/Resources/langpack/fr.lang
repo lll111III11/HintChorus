@@ -268,25 +268,20 @@ lang.reloaded = [HintChorus] Packs de langue rechargés : {0} langues. {1}
 lang.unknown = [HintChorus] Action de langue inconnue : {0}\n{1}
 lang.dir = [HintChorus] Dossier des packs externes : {0}
 
-# ── Rafraîchissement actif / instantanés / sécurité ───────────────────
+# ── Rafraîchissement actif / sécurité ─────────────────────────────────
 cmd.helpRefresh = Hint refresh : ignorer la fenêtre de 50 ms et rafraîchir l'UI immédiatement
-cmd.helpSnap = Hint snap [list|create|restore <nom|latest>|restart] : instantanés système (Beta)
 cmd.refreshOk = [HintChorus] Rafraîchissement immédiat demandé.
 cmd.refreshDenied = [HintChorus] Le rafraîchissement actif est désactivé, ou le noyau de fusion ne tourne pas.
-snap.header = [HintChorus] Instantanés système (Beta) | max {0} | toutes les {1} h
-snap.item = [{0}] {1} | {2} | {3}
-snap.empty = [HintChorus] Aucun instantané pour le moment.
-snap.created = [HintChorus] Instantané créé : {0}
-snap.createFailed = [HintChorus] Échec de l'instantané : {0}
-snap.restored = [HintChorus] Restauré {0} : {1} fichiers écrits, {2} ignorés.
-snap.lockedHint = verrouillé pendant l'exécution (à remplacer manuellement après redémarrage) :
-snap.notFound = [HintChorus] Instantané introuvable : {0}
-snap.restartPrompt = Un redémarrage est nécessaire : tapez Hint snap restart pour redémarrer maintenant, ou redémarrez manuellement.
-snap.restarting = [HintChorus] Redémarrage du serveur...
-snap.restartFailed = [HintChorus] Échec du redémarrage : {0}
-snap.usage = Usage : Hint snap [list|create|restore <nom|latest>|restart]
-snap.total = Utilisés {0}/{1} | total {2}
-snap.spaceWarn = Avertissement instantanés : à cette taille, {1} instantanés occupent environ {0} de disque ; réduisez snapshot_max_count ou désactivez snapshot_include_plugins si l'espace manque.
-plugin.reportSnapshot = Instantanés : {0} | toutes les {1}h | max {2} | dernier {3}
 plugin.reportSecurity = Sécurité : {0}
 plugin.reportDetailedHeader = [HintChorus] Configuration effective (démarrage détaillé) :
+
+# ── Couche virtuelle HC Virtual ID ────────────────────────────────────
+cmd.helpVid = Hint vid [id|sync] — inspecter la couche virtuelle HC Virtual ID (appelant / site d'appel / hits / file de synchronisation)
+cmd.vidHeader = [HC Virtual ID] {0} ID virtuels | en attente {1} | synchronisés {2}
+cmd.vidLine =   {0}  {1}  {2} · {3}  hits {4}
+cmd.vidMore =   ... {0} autres omis ; utilisez Hint vid <id> pour le détail
+cmd.vidDetail = HC Virtual ID {0}\n  surface : {1}\n  plugin : {2}\n  site d'appel : {3}\n  granularité : {4}\n  hits : {5}\n  premier vu : {6}\n  dernier vu : {7}\n  alias : {8}\n  fusionné dans : {9}
+cmd.vidNotFound = HC Virtual ID introuvable : {0}
+cmd.vidEmpty = Le catalogue HC Virtual ID est vide : aucun plugin n'a encore envoyé d'UI via la couche virtuelle
+cmd.vidSync = HC Virtual ID : {0} écritures synchronisées, {1} encore en attente
+cmd.vidHint = Astuce : Hint vid <id> pour un enregistrement, Hint vid sync pour synchroniser maintenant

@@ -268,25 +268,20 @@ lang.reloaded = [HintChorus] 语言包已重载: {0} 种语言。{1}
 lang.unknown = [HintChorus] 未知语言操作: {0}\n{1}
 lang.dir = [HintChorus] 外部语言包目录: {0}
 
-# ── 主动刷新 / 系统快照 / 安全策略 ─────────────────────────────────────
+# ── 主动刷新 / 安全策略 ────────────────────────────────────────────────
 cmd.helpRefresh = Hint refresh: 跳过 50ms 收集窗口, 立即刷新一次 UI
-cmd.helpSnap = Hint snap [list|create|restore <名字|latest>|restart]: 系统快照(Beta)
 cmd.refreshOk = [HintChorus] 已请求立即刷新。
 cmd.refreshDenied = [HintChorus] 主动刷新已关闭, 或合并核心未运行。
-snap.header = [HintChorus] 系统快照(Beta) | 最多 {0} 份 | 每 {1} 小时一份
-snap.item = [{0}] {1} | {2} | {3}
-snap.empty = [HintChorus] 还没有任何快照。
-snap.created = [HintChorus] 快照已创建: {0}
-snap.createFailed = [HintChorus] 快照创建失败: {0}
-snap.restored = [HintChorus] 已回溯到 {0}: 写回 {1} 个文件, 跳过 {2} 个。
-snap.lockedHint = 正在使用而无法覆盖(重启后手动替换):
-snap.notFound = [HintChorus] 找不到快照: {0}
-snap.restartPrompt = 需要重启服务器才会生效: 输入 Hint snap restart 立即重启, 或手动重启。
-snap.restarting = [HintChorus] 正在重启服务器...
-snap.restartFailed = [HintChorus] 重启失败: {0}
-snap.usage = 用法: Hint snap [list|create|restore <名字|latest>|restart]
-snap.total = 已用 {0}/{1} 份 | 合计 {2}
-snap.spaceWarn = 快照提醒: 按当前体积, 满额 {1} 份约占用 {0} 磁盘; 磁盘紧张请调小 snapshot_max_count 或关闭 snapshot_include_plugins。
-plugin.reportSnapshot = 快照: {0} | 间隔 {1}h | 最多 {2} 份 | 最近 {3}
 plugin.reportSecurity = 安全: {0}
 plugin.reportDetailedHeader = [HintChorus] 生效配置(详细引导):
+
+# ── HC Virtual ID 虚拟层 ──────────────────────────────────────────────
+cmd.helpVid = Hint vid [编号|sync] — 查看 HC Virtual ID 虚拟层(调用方/注册点/命中数/异步同步队列)
+cmd.vidHeader = [HC Virtual ID] 共 {0} 个虚拟 ID | 待同步 {1} | 累计已同步 {2}
+cmd.vidLine =   {0}  {1}  {2} · {3}  命中 {4}
+cmd.vidMore =   ... 其余 {0} 个已省略, 用 Hint vid <编号> 查看单条
+cmd.vidDetail = HC Virtual ID {0}\n  表面: {1}\n  插件: {2}\n  注册点: {3}\n  粒度: {4}\n  命中: {5}\n  首次: {6}\n  最近: {7}\n  别名: {8}\n  合并到: {9}
+cmd.vidNotFound = 未找到 HC Virtual ID: {0}
+cmd.vidEmpty = HC Virtual ID 目录为空: 还没有插件通过虚拟层发过 UI
+cmd.vidSync = HC Virtual ID 已同步 {0} 条排队写入, 剩余 {1} 条
+cmd.vidHint = 提示: Hint vid <编号> 查看单条, Hint vid sync 立即同步

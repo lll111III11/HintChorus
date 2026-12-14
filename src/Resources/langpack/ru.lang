@@ -268,25 +268,20 @@ lang.reloaded = [HintChorus] Языковые пакеты перезагруж�
 lang.unknown = [HintChorus] Неизвестное действие языка: {0}\n{1}
 lang.dir = [HintChorus] Папка внешних языковых пакетов: {0}
 
-# ── Активное обновление / снимки / безопасность ───────────────────────
+# ── Активное обновление / безопасность ────────────────────────────────
 cmd.helpRefresh = Hint refresh: пропустить окно сбора 50 мс и обновить UI сразу
-cmd.helpSnap = Hint snap [list|create|restore <имя|latest>|restart]: системные снимки (Beta)
 cmd.refreshOk = [HintChorus] Запрошено немедленное обновление.
 cmd.refreshDenied = [HintChorus] Активное обновление отключено или ядро объединения не запущено.
-snap.header = [HintChorus] Системные снимки (Beta) | максимум {0} | каждые {1} ч
-snap.item = [{0}] {1} | {2} | {3}
-snap.empty = [HintChorus] Снимков пока нет.
-snap.created = [HintChorus] Снимок создан: {0}
-snap.createFailed = [HintChorus] Не удалось создать снимок: {0}
-snap.restored = [HintChorus] Восстановлено {0}: записано {1} файлов, пропущено {2}.
-snap.lockedHint = занято во время работы (замените вручную после перезапуска):
-snap.notFound = [HintChorus] Снимок не найден: {0}
-snap.restartPrompt = Требуется перезапуск: введите Hint snap restart, чтобы перезапустить сейчас, или перезапустите вручную.
-snap.restarting = [HintChorus] Перезапуск сервера...
-snap.restartFailed = [HintChorus] Не удалось перезапустить: {0}
-snap.usage = Использование: Hint snap [list|create|restore <имя|latest>|restart]
-snap.total = Занято {0}/{1} | всего {2}
-snap.spaceWarn = Внимание: при текущем размере {1} снимков займут около {0} диска; уменьшите snapshot_max_count или отключите snapshot_include_plugins.
-plugin.reportSnapshot = Снимки: {0} | каждые {1}ч | максимум {2} | последний {3}
 plugin.reportSecurity = Безопасность: {0}
 plugin.reportDetailedHeader = [HintChorus] Действующая конфигурация (подробный запуск):
+
+# ── Виртуальный слой HC Virtual ID ────────────────────────────────────
+cmd.helpVid = Hint vid [id|sync] — просмотр виртуального слоя HC Virtual ID (вызывающий / точка вызова / попадания / очередь синхронизации)
+cmd.vidHeader = [HC Virtual ID] виртуальных ID: {0} | ожидают синхронизации: {1} | синхронизировано всего: {2}
+cmd.vidLine =   {0}  {1}  {2} · {3}  попаданий {4}
+cmd.vidMore =   ... ещё {0} скрыто; используйте Hint vid <id> для подробностей
+cmd.vidDetail = HC Virtual ID {0}\n  поверхность: {1}\n  плагин: {2}\n  точка вызова: {3}\n  гранулярность: {4}\n  попаданий: {5}\n  первый раз: {6}\n  последний раз: {7}\n  псевдоним: {8}\n  объединён в: {9}
+cmd.vidNotFound = HC Virtual ID не найден: {0}
+cmd.vidEmpty = Каталог HC Virtual ID пуст: ни один плагин ещё не отправлял UI через виртуальный слой
+cmd.vidSync = HC Virtual ID: синхронизировано {0} записей, осталось {1}
+cmd.vidHint = Подсказка: Hint vid <id> — одна запись, Hint vid sync — синхронизировать сейчас

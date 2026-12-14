@@ -51,10 +51,10 @@ if (-not $Managed) {
 		"C:\Program Files (x86)\Steam\steamapps\common\SCP Secret Laboratory Dedicated Server\SCPSL_Data\Managed",
 		"C:\SteamLibrary\steamapps\common\SCP Secret Laboratory Dedicated Server\SCPSL_Data\Managed"
 	)
-	$Managed = ($roots | Where-Object { Test-Path (Join-Path $_ "Assembly-CSharp.dll") } | Select-Object -First 1)
+	$Managed = ($roots | Where-Object { Test-Path (Join-Path $_ "Northwood.SCPSL.dll") } | Select-Object -First 1)
 }
-if (-not $Managed -or -not (Test-Path (Join-Path $Managed "Assembly-CSharp.dll"))) {
-	Write-Host "找不到游戏 Managed 目录（需含 Assembly-CSharp.dll），请用 -Managed 指定。" -ForegroundColor Red
+if (-not $Managed -or -not (Test-Path (Join-Path $Managed "Northwood.SCPSL.dll"))) {
+	Write-Host "找不到游戏 Managed 目录（需含 Northwood.SCPSL.dll），请用 -Managed 指定。" -ForegroundColor Red
 	exit 2
 }
 
@@ -73,7 +73,8 @@ $resolver = [System.ResolveEventHandler] {
 [System.AppDomain]::CurrentDomain.add_AssemblyResolve($resolver)
 
 $harmonyAsm = [System.Reflection.Assembly]::LoadFrom((Join-Path $Managed "0Harmony.dll"))
-$null = [System.Reflection.Assembly]::LoadFrom((Join-Path $Managed "Assembly-CSharp.dll"))
+$null = [System.Reflection.Assembly]::LoadFrom((Join-Path $Managed "Northwood.SCPSL.dll"))
+$null = [System.Reflection.Assembly]::LoadFrom((Join-Path $Managed "DigitalDust.dll"))
 $null = [System.Reflection.Assembly]::LoadFrom((Join-Path $Managed "LabApi.dll"))
 $pluginAsm = [System.Reflection.Assembly]::LoadFrom($Plugin)
 

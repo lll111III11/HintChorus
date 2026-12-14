@@ -1,9 +1,9 @@
 <!-- language tabs -->
-**Idioma / 语言 / Language :** [中文（主）](../../README.md) ｜ [English](../en/README.md) ｜ [Français](../fr/README.md) ｜ [Русский](../ru/README.md) ｜ **Español** ｜ [多语言 / Multilingual](../languages.md)
+**Idioma / 语言 / Language :** [中文](../../README.md) ｜ [English](../en/README.md) ｜ [Français](../fr/README.md) ｜ [Русский](../ru/README.md) ｜ **Español** ｜ [多语言 / Multilingual](../languages.md)
 
 ---
 
-# HintChorus — capa de aislamiento de interfaz para SCP:SL
+# HintChorus — capa UI virtual para SCP:SL (HC Virtual ID)
 
 **Permite que plugins que no se conocen entre sí compartan la misma pantalla sin que ninguno tenga que cambiar una sola línea de código.**
 
@@ -12,7 +12,13 @@
 > automáticamente desde la pila de llamadas — un plugin que simplemente llama a `SendHint` / `SendBroadcast`
 > funciona tal cual y deja de pisar a los demás.
 
-> **15.0.0 (2026-11-23) — capa intermedia UI real y paquetes de idioma**
+> **15.0.0.0 (Beta, 2026-12-14): adaptado a la beta pública de SCP:SL 15.0.0 (LabAPI 2.0 / DisplayKit); la versión oficial 15.0.0 aún está pendiente y esta compilación seguirá dándole soporte.** Añade plantillas HTML + CSS → UI DisplayKit en el juego para plugins seleccionados (EXPAS incluido).
+
+> **14.2.9.6 — capa virtual HC Virtual ID**
+>
+> HintChorus es formalmente una **capa UI virtual**. Las llamadas de los plugins (`SendHint` / `Show` / `SendBroadcast` / consola / CASSIE / chat de administración / marcador de impacto) se comportan como llamadas API reales y regresan de inmediato; cada escritura deriva un **HC Virtual ID** determinista (`superficie + llamador + punto de llamada`), entra en una cola de sincronización asíncrona y se aplica a su propia ranura por el bucle principal cada 40 ms antes del render fusionado. `Hint vid [id|sync]` permite consultar o sincronizar. Las notas 15.0.0 siguientes se conservan como historial.
+
+> **15.0.0 (historial) — capa intermedia UI y paquetes de idioma**
 >
 > - **Paquetes de idioma reales.** Toda la UI de ejecución sale de los paquetes integrados `en/zh/fr/ru/es` (193 claves cada uno). Un archivo `configs/<port>/HintChorus/lang/<code>.lang` sustituye cualquier clave y añade cualquier idioma, con retroceso línea por línea. `Hint lang reload` recarga en caliente.
 > - **Anatomía del pipeline Hint.** [15.0-hint-internals.md](../15.0-hint-internals.md): `HintDisplay.Show` → `HintMessage`, formato binario, 20 parámetros, 3 efectos, `SuppressedReceivers`, lista de verificación 15.0.

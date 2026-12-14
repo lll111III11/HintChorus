@@ -6,13 +6,13 @@ using CommandSystem;
 using HintChorus.Core.Broker;
 using HintChorus.Core.Compat;
 using HintChorus.Core.Diagnostics;
+using HintChorus.Core.Identity;
 using HintChorus.Core.Interception;
 using HintChorus.Core.Localization;
 using HintChorus.Core.Setup;
-using HintChorus.Core.Snapshots;
 using HintChorus.Core.Transport;
 using HintChorus.Core.Updates;
-using ServerOutput;
+using HintChorus.Core.Virtualization;
 
 namespace HintChorus.Commands;
 
@@ -56,8 +56,8 @@ internal sealed class HintCommand : ICommand, IUsageProvider
         Lang.Get("cmd.helpSetup"),
         Lang.Get("cmd.helpUpdate"),
         Lang.Get("cmd.helpLang"),
-        Lang.Get("cmd.helpRefresh"),
-        Lang.Get("cmd.helpSnap")
+        Lang.Get("cmd.helpVid"),
+        Lang.Get("cmd.helpRefresh")
     };
 
     public bool Execute(ArraySegment<string> arguments, ICommandSender sender, out string response)
@@ -108,17 +108,17 @@ internal sealed class HintCommand : ICommand, IUsageProvider
                 return HandlePreOp(Slice(arguments, 1), out response);
             }
 
+            if (sub.Equals("vid", StringComparison.OrdinalIgnoreCase))
+            {
+                return HandleVid(Slice(arguments, 1), out response);
+            }
+
             if (sub.Equals("refresh", StringComparison.OrdinalIgnoreCase))
             {
                 response = HintBroker.Instance.ForceRefresh()
                     ? Lang.Get("cmd.refreshOk")
                     : Lang.Get("cmd.refreshDenied");
                 return true;
-            }
-
-            if (sub.Equals("snap", StringComparison.OrdinalIgnoreCase))
-            {
-                return HandleSnap(Slice(arguments, 1), out response);
             }
 
             if (!sub.Equals("orvs", StringComparison.OrdinalIgnoreCase))
@@ -366,6 +366,74 @@ internal sealed class HintCommand : ICommand, IUsageProvider
         return false;
     }
 
+    /// <summary>
+    /// <c>Hint vid [编号|sync]</c> —— 查看 <b>HC Virtual ID</b> 虚拟层。
+    /// <para>无参数: 列出全部虚拟 ID 与异步同步队列状态; 指定编号: 单条明细; <c>sync</c>: 立即同步一次。</para>
+    /// </summary>
+    private static bool HandleVid(ArraySegment<string> arguments, out string response)
+    {
+        string action = arguments.Count > 0 ? Arg(arguments, 0) : string.Empty;
+
+        if (action.Equals("sync", StringComparison.OrdinalIgnoreCase))
+        {
+            int synced = VirtualUiQueue.Synchronize();
+            response = Lang.Format("cmd.vidSync", synced, VirtualUiQueue.PendingCount);
+            return true;
+        }
+
+        IUiIdCatalog catalog = HcVirtualId.Catalog;
+
+        if (action.Length > 0)
+        {
+            if (!catalog.TryGet(action, out UiIdRecord record))
+            {
+                response = Lang.Format("cmd.vidNotFound", action);
+                return false;
+            }
+            response = Lang.Format(
+                "cmd.vidDetail",
+                record.ShortId,
+                record.Surface,
+                record.Plugin,
+                record.Member,
+                record.Granularity,
+                record.Hits,
+                record.FirstSeenUtc,
+                record.LastSeenUtc,
+                string.IsNullOrEmpty(record.Alias) ? "-" : record.Alias,
+                string.IsNullOrEmpty(record.MergeInto) ? "-" : record.MergeInto);
+            return true;
+        }
+
+        IReadOnlyList<UiIdRecord> records = catalog.Records;
+        if (records.Count == 0)
+        {
+            response = Lang.Get("cmd.vidEmpty");
+            return true;
+        }
+
+        StringBuilder builder = new StringBuilder();
+        builder.AppendLine(Lang.Format(
+            "cmd.vidHeader",
+            HcVirtualId.Name,
+            records.Count,
+            VirtualUiQueue.PendingCount,
+            VirtualUiQueue.TotalSynchronized));
+        int limit = Math.Min(records.Count, 80);
+        for (int i = 0; i < limit; i++)
+        {
+            UiIdRecord record = records[i];
+            builder.AppendLine(Lang.Format("cmd.vidLine", record.ShortId, record.Surface, record.Plugin, record.Member, record.Hits));
+        }
+        if (records.Count > limit)
+        {
+            builder.AppendLine(Lang.Format("cmd.vidMore", records.Count - limit));
+        }
+        builder.Append(Lang.Format("cmd.vidHint", HcVirtualId.Name));
+        response = builder.ToString();
+        return true;
+    }
+
     /// <summary><c>Hint preop [on|off|status]</c> —— 预更新实操作: 摘外部补丁 + 全网络包管理 + 瞬间内存替换。</summary>
     private static bool HandlePreOp(ArraySegment<string> arguments, out string response)
     {
@@ -401,83 +469,6 @@ internal sealed class HintCommand : ICommand, IUsageProvider
         return true;
     }
 
-    /// <summary>系统快照(Beta): list / create / restore &lt;名字|latest&gt; / restart。</summary>
-    private static bool HandleSnap(ArraySegment<string> arguments, out string response)
-    {
-        string action = arguments.Count > 0 ? Arg(arguments, 0).ToLowerInvariant() : "list";
-
-        if (action == "list" || action == "ls" || action == "status")
-        {
-            List<SnapshotEntry> all = SystemSnapshot.List();
-            StringBuilder builder = new StringBuilder();
-            builder.AppendLine(Lang.Format("snap.header", SystemSnapshot.MaxCount, SystemSnapshot.IntervalHours));
-            long totalBytes = 0;
-            for (int i = 0; i < all.Count; i++)
-            {
-                totalBytes += all[i].Bytes;
-            }
-            builder.AppendLine(Lang.Format("snap.total", all.Count, SystemSnapshot.MaxCount, SystemSnapshot.FormatSize(totalBytes)));
-            if (all.Count == 0)
-            {
-                builder.Append(Lang.Get("snap.empty"));
-            }
-            else
-            {
-                for (int i = 0; i < all.Count; i++)
-                {
-                    builder.AppendLine(Lang.Format(
-                        "snap.item",
-                        i + 1,
-                        all[i].Name,
-                        all[i].CreatedLocal.ToString("yyyy-MM-dd HH:mm"),
-                        SystemSnapshot.FormatSize(all[i].Bytes)));
-                }
-            }
-            response = builder.ToString().TrimEnd();
-            return true;
-        }
-
-        if (action == "create" || action == "now" || action == "save")
-        {
-            bool ok = SystemSnapshot.Create("manual", out string detail);
-            response = ok ? Lang.Format("snap.created", detail) : Lang.Format("snap.createFailed", detail);
-            return ok;
-        }
-
-        if (action == "restore" || action == "back")
-        {
-            string name = arguments.Count > 1 ? Arg(arguments, 1) : "latest";
-            bool ok = SystemSnapshot.Restore(name, out string detail);
-            response = ok ? detail + "\n" + Lang.Get("snap.restartPrompt") : detail;
-            return ok;
-        }
-
-        if (action == "restart" || action == "reboot")
-        {
-            try
-            {
-                ServerStatic.StopNextRound = ServerStatic.NextRoundAction.Restart;
-                try
-                {
-                    ServerConsole.AddOutputEntry(default(ExitActionRestartEntry));
-                }
-                catch (Exception)
-                {
-                }
-                response = Lang.Get("snap.restarting");
-                return true;
-            }
-            catch (Exception ex)
-            {
-                response = Lang.Format("snap.restartFailed", ex.Message);
-                return false;
-            }
-        }
-
-        response = Lang.Get("snap.usage");
-        return false;
-    }
-
     private static void BuildEntries(out List<MainstreamPlugin> mainstream, out List<string> others)
     {
         mainstream = MainstreamHintPlugins.Detect().ToList();
@@ -504,8 +495,8 @@ internal sealed class HintCommand : ICommand, IUsageProvider
         Lang.Get("cmd.helpUpdate"),
         Lang.Get("cmd.helpLang"),
         Lang.Get("cmd.helpPreOp"),
-        Lang.Get("cmd.helpRefresh"),
-        Lang.Get("cmd.helpSnap")
+        Lang.Get("cmd.helpVid"),
+        Lang.Get("cmd.helpRefresh")
     };
 
     private static string BuildHelp()

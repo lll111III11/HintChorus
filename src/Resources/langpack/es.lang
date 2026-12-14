@@ -268,25 +268,20 @@ lang.reloaded = [HintChorus] Paquetes de idioma recargados: {0} idiomas. {1}
 lang.unknown = [HintChorus] Acción de idioma desconocida: {0}\n{1}
 lang.dir = [HintChorus] Carpeta de paquetes externos: {0}
 
-# ── Refresco activo / instantáneas / seguridad ────────────────────────
+# ── Refresco activo / seguridad ───────────────────────────────────────
 cmd.helpRefresh = Hint refresh: omitir la ventana de 50 ms y refrescar la UI de inmediato
-cmd.helpSnap = Hint snap [list|create|restore <nombre|latest>|restart]: instantáneas del sistema (Beta)
 cmd.refreshOk = [HintChorus] Refresco inmediato solicitado.
 cmd.refreshDenied = [HintChorus] El refresco activo está desactivado, o el núcleo de fusión no está en marcha.
-snap.header = [HintChorus] Instantáneas del sistema (Beta) | máx. {0} | cada {1} h
-snap.item = [{0}] {1} | {2} | {3}
-snap.empty = [HintChorus] Aún no hay instantáneas.
-snap.created = [HintChorus] Instantánea creada: {0}
-snap.createFailed = [HintChorus] Falló la instantánea: {0}
-snap.restored = [HintChorus] Restaurado {0}: {1} archivos escritos, {2} omitidos.
-snap.lockedHint = bloqueado en ejecución (reemplazar a mano tras reiniciar):
-snap.notFound = [HintChorus] Instantánea no encontrada: {0}
-snap.restartPrompt = Hace falta reiniciar: escribe Hint snap restart para reiniciar ahora, o reinicia manualmente.
-snap.restarting = [HintChorus] Reiniciando el servidor...
-snap.restartFailed = [HintChorus] Falló el reinicio: {0}
-snap.usage = Uso: Hint snap [list|create|restore <nombre|latest>|restart]
-snap.total = En uso {0}/{1} | total {2}
-snap.spaceWarn = Aviso de instantáneas: con este tamaño, {1} instantáneas ocupan unos {0} de disco; reduce snapshot_max_count o desactiva snapshot_include_plugins si falta espacio.
-plugin.reportSnapshot = Instantáneas: {0} | cada {1}h | máx. {2} | última {3}
 plugin.reportSecurity = Seguridad: {0}
 plugin.reportDetailedHeader = [HintChorus] Configuración efectiva (arranque detallado):
+
+# ── Capa virtual HC Virtual ID ────────────────────────────────────────
+cmd.helpVid = Hint vid [id|sync] — inspeccionar la capa virtual HC Virtual ID (llamador / punto de llamada / hits / cola de sincronización)
+cmd.vidHeader = [HC Virtual ID] {0} ID virtuales | pendientes {1} | sincronizados {2}
+cmd.vidLine =   {0}  {1}  {2} · {3}  hits {4}
+cmd.vidMore =   ... {0} más omitidos; use Hint vid <id> para el detalle
+cmd.vidDetail = HC Virtual ID {0}\n  superficie: {1}\n  plugin: {2}\n  punto de llamada: {3}\n  granularidad: {4}\n  hits: {5}\n  visto por primera vez: {6}\n  visto por última vez: {7}\n  alias: {8}\n  fusionado en: {9}
+cmd.vidNotFound = No se encontró HC Virtual ID: {0}
+cmd.vidEmpty = El catálogo HC Virtual ID está vacío: ningún plugin ha enviado UI por la capa virtual todavía
+cmd.vidSync = HC Virtual ID sincronizó {0} escrituras, quedan {1}
+cmd.vidHint = Consejo: Hint vid <id> para un registro, Hint vid sync para sincronizar ahora

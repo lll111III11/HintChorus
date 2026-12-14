@@ -8,6 +8,7 @@ using HintChorus.Core.Identity;
 using HintChorus.Core.Interfaces;
 using HintChorus.Core.Surfaces;
 using HintChorus.Core.Transport;
+using HintChorus.Core.Virtualization;
 using Hints;
 using LabApi.Features.Console;
 using Logger = LabApi.Features.Console.Logger;
@@ -198,7 +199,8 @@ public sealed class UiInterception : IUiInterception
 		}
 		IsInstalled = true;
 		PatchArbiter.Capture();
-		StartupLog.Info("[HintChorus] 拦截层已安装 —— 提示条 + 屏幕广播 + 玩家控制台 + CASSIE + 管理端聊天 + 命中标记 六条 UI 通道被接管, LabAPI 与 EXILED 两套框架的写法均按【调用方 + 注册点】自动分配独立 UiId 信口");
+		StartupLog.Info("[HintChorus] 拦截层已安装 —— 提示条 + 屏幕广播 + 玩家控制台 + CASSIE + 管理端聊天 + 命中标记 六条 UI 通道被接管, LabAPI 与 EXILED 两套框架的写法均按【调用方 + 注册点】自动分配 HC Virtual ID");
+		StartupLog.Info($"[HintChorus] {HcVirtualId.Name} 虚拟层已启用: 插件调用真实 UI API 时只入队, 由 40ms 异步同步统一合并渲染; 控制台输入 Hint vid 查看全部虚拟 ID");
 	}
 
 	public void Uninstall()
@@ -227,6 +229,7 @@ public sealed class UiInterception : IUiInterception
 			AdminChatSurfaceIsolation.Instance.Uninstall();
 			HitMarkerSurfaceIsolation.Instance.Uninstall();
 			PluginCallerResolver.ClearCache();
+			VirtualUiQueue.Clear();
 			UiIdRegistry.Save();
 			StartupLog.Info("[HintChorus] 拦截层已卸载, 恢复原生渲染");
 		}
@@ -348,6 +351,8 @@ public sealed class UiInterception : IUiInterception
 
 	public static void Tick()
 	{
+		// 兜底同步: 合并器被停用时队列也不能无限堆积(正常路径由 HintBroker 的 40ms 循环同步)。
+		VirtualUiQueue.Synchronize(Time.time);
 		UiIdRegistry.Tick();
 		UiSlotRegistry.PruneAll(Time.time);
 	}

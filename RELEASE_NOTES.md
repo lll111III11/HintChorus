@@ -1,4 +1,77 @@
-# HintChorus 14.2.9.4 — 50 ms Collection, UI Retention, Security & System Snapshots
+# HintChorus 15.0.0.0 — SCP:SL 15.0.0 Beta 适配 / HTML + CSS DisplayKit UI（Beta）
+
+> **这是面向 SCP:SL 15.0.0 公共测试版（public beta）的版本。15.0.0 正式版尚未发布，本版本仍在等待并跟进后续 15.0.0 正式版。**
+> **This build targets the SCP:SL 15.0.0 public beta. The official 15.0.0 release is not out yet; this build will keep tracking it.**
+
+## 中文
+
+- **适配 SCP:SL 15.0.0 公共测试版**：跟随 `Assembly-CSharp` → `Northwood.SCPSL`、`GameCore.Version` → `Northwood.Versioning`、`MEC` → `DigitalDust` 的程序集迁移；16 个 Harmony 补丁已在 15.0 真实程序集上验证可安装。
+- **HTML + CSS → 游戏内 DisplayKit 元素 UI**：新增 HTML/CSS 解析与转换层；`sailfar-ui-overrides.json` 中登记的插件（EXPAS 已纳入）会把 Hint 文本套进 HTML + CSS 模板，转换为每玩家独立的 DisplayKit 画布/文本元素，而不是原生 TMP 提示。
+- **EXPAS 实测**：`auto-expas` / `auto-expas-np` 模板已生成，EXPAS 在 15.0 beta 服务器上成功启用（等级/SSS/音频/布局均正常初始化）。
+- **配套独立分发的 PluginTranspiler 15.0.0 beta 转译器**：支持 `transpile_all: true` 尝试转译所有旧插件，带中英双语地区语言检测；见 Release 资产 `PluginTranspiler-15.0.0-beta.zip`。
+- Beta 提示：15.0.0 正式版发布后仍需重新核对补丁落点与 DisplayKit API，建议先在测试服使用。
+
+## English
+
+- **Adapted for the SCP:SL 15.0.0 public beta**: tracks the `Assembly-CSharp` → `Northwood.SCPSL`, `GameCore.Version` → `Northwood.Versioning`, and `MEC` → `DigitalDust` migration; all 16 Harmony patches were verified against the real 15.0 assemblies.
+- **HTML + CSS → in-game DisplayKit element UI**: a new HTML/CSS parser and converter; plugins registered in `sailfar-ui-overrides.json` (EXPAS included) have their Hint text rendered through HTML + CSS templates into per-player DisplayKit canvases/text elements instead of the native TMP hint.
+- **EXPAS verified**: `auto-expas` / `auto-expas-np` templates are generated, and EXPAS enables successfully on the 15.0 beta server (levels / SSS / audio / layouts all initialized).
+- **Standalone PluginTranspiler 15.0.0 beta distribution**: supports `transpile_all: true` to try every legacy plugin, with Chinese/English region detection; see the `PluginTranspiler-15.0.0-beta.zip` release asset.
+- Beta note: patch targets and DisplayKit APIs must be re-checked after the official 15.0.0 release; test-server use is recommended.
+
+---
+
+# HintChorus 14.2.9.7 — 不自动避让（固定行位）
+
+## 中文
+
+- **新增 `lock_slot_positions`（默认开）**：每个归属 / HC Virtual ID 首次出现时锁定行位；新 UI 出现、旧 UI 消失、内容增减都不会推动已经显示的 UI。
+- 默认底部区也走锁定摆放：常驻 UI 从底部第 0 行向上固定，易变区固定在常驻区之上。旧版“默认位置自然堆叠”会让新 UI 把旧 UI 顶走，本版修复。
+- 需要旧行为时把 `lock_slot_positions` 设为 `false`。
+
+## English
+
+- **New `lock_slot_positions` (on by default)**: each owner / HC Virtual ID locks its row slot on first appearance; new UI, disappearing UI or content changes no longer push already-visible UI around.
+- The default bottom region is now locked as well: persistent UI is pinned upward from row 0, and the volatile region stays above it. This fixes the old "natural stacking" behaviour where a new UI pushed everything else away.
+- Set `lock_slot_positions: false` to restore the previous behaviour.
+
+---
+
+# HintChorus 14.2.9.6 — HC Virtual ID 虚拟层
+
+## 中文
+
+- **架构正式定名**：HintChorus 是一层**虚拟 UI 层**，UiId 体系正式命名为 **HC Virtual ID**。
+- **插件视角不变**：`SendHint` / `Show` / `SendBroadcast` / 控制台 / CASSIE / 管理端聊天 / 命中标记照旧调用，立即返回，无需引用本插件。
+- **实际进入虚拟层**：每次写入按「UI 表面 + 调用方 + 注册点」派生 HC Virtual ID，进入异步同步队列；主循环每 40ms 统一落到各自信口并合并渲染、单写者下发。
+- **`Hint vid [编号|sync]`**：查看虚拟 ID 明细，或立即同步排队写入。
+- 行为说明：UI 内容最多延迟 40ms 出现，换来调用与渲染彻底解耦，多插件同帧重发也不会互相顶掉。
+
+## English
+
+- **Architecture formally named**: HintChorus is a **virtual UI layer**; the UiId system is now officially **HC Virtual ID**.
+- **Plugin view unchanged**: `SendHint` / `Show` / `SendBroadcast` / console / CASSIE / admin chat / hit marker calls behave as real API calls and return immediately; no reference to this plugin is required.
+- **Calls land in the virtual layer**: each write derives a deterministic HC Virtual ID from `surface + caller + call site`, enters an async sync queue, and is applied to its own slot by the 40 ms main loop before merged rendering and single-writer emission.
+- **`Hint vid [id|sync]`** lists virtual IDs or synchronizes queued writes immediately.
+- Behaviour note: UI content may appear up to 40 ms later; in exchange, callers and rendering are fully decoupled and same-frame re-sends no longer overwrite each other.
+
+---
+
+# HintChorus 14.2.9.5 — System Snapshot Removed
+
+## 中文
+
+- **移除系统快照（Beta）**：删除 `enable_system_snapshot` / `snapshot_*` 配置与 `Hint snap` 指令；运行时“快照拦回”不受影响。
+- 已存在的 `configs/<端口>/HintChorus/snapshots/` 目录不会再被读写，可手动删除。
+
+## English
+
+- **System snapshot removed**: the `enable_system_snapshot` / `snapshot_*` options and the `Hint snap` command are gone; the runtime Snapshot Rollback feature is unaffected.
+- Existing `configs/<port>/HintChorus/snapshots/` folders are no longer read or written and can be deleted manually.
+
+---
+
+# HintChorus 14.2.9.4 — 50 ms Collection, UI Retention & Security
 
 ## 中文
 
@@ -6,8 +79,6 @@
 - **新旧 UI 保留时间**：`min_ui_retain_seconds`（默认 60）/ `max_ui_retain_seconds`（默认 180），旧内容至少留 60 秒、最多停留 180 秒。
 - **主动刷新**：`allow_active_refresh` + `Hint refresh`，跳过窗口立即刷新。
 - **安全配置**：`enable_network_security` 与提示 / 广播 / CASSIE / RPC 四类包的放行开关；`close_rich_text_tags` 自动补齐富文本闭合标签，防止颜色与字号泄漏到控制台。
-- **系统快照（Beta）**：每小时、最多 72 份、启动先存一份；包含配置、插件主体与依赖；`Hint snap list|create|restore|restart` 回溯后提示重启。
-- **⚠️ 快照注意**：含插件 DLL 时单份约 30 MB，满额约 2 GB+（控制台会自动告警）；回溯后**必须重启**才生效；正在运行的 `HintChorus.dll` 会被跳过，重启后手动替换。
 
 ## English
 
@@ -15,8 +86,6 @@
 - **UI retention**: `min_ui_retain_seconds` (60) / `max_ui_retain_seconds` (180) keep old content for at least a minute and never longer than three.
 - **Active refresh**: `allow_active_refresh` plus `Hint refresh` to skip the window and redraw immediately.
 - **Security**: `enable_network_security` with per-packet allow switches for hint / broadcast / CASSIE / RPC, and `close_rich_text_tags` to auto-close rich-text tags so colours and sizes cannot leak into the console.
-- **System snapshots (Beta)**: hourly, max 72, one taken at startup; includes configs, plugin assemblies and dependencies; `Hint snap list|create|restore|restart` restores files and prompts for a restart.
-- **⚠️ Snapshot notice**: with plugin DLLs each snapshot is ~30 MB, up to ~2 GB+ when full (the console warns automatically); a restore only writes files and **requires a restart**; the running `HintChorus.dll` is skipped and must be replaced manually after restarting.
 
 ---
 

@@ -9,7 +9,6 @@ using HintChorus.Core.Identity;
 using HintChorus.Core.Interception;
 using HintChorus.Core.Layout;
 using HintChorus.Core.Models;
-using HintChorus.Core.Snapshots;
 using HintChorus.Core.Transport;
 using HintChorus.Core.Utilities;
 using LabApi.Features.Console;
@@ -97,12 +96,12 @@ internal static class BootstrapConfigurator
 		HintBroker.Instance.AllowActiveRefresh = config.AllowActiveRefresh;
 		RichTextGuard.Enabled = config.CloseRichTextTags;
 		NetworkSecurity.Apply(config);
-		SystemSnapshot.Configure(config, Server.Port);
 		// 排版: 治上下位置错位(rows=空行占位 / offsets=算偏移 / compact=紧凑)
 		HintBroker.Instance.Layout = HintBroker.ParseLayoutMode(config.LayoutMode);
 		HintBroker.Instance.OffsetRowHeight = config.OffsetRowHeight;
 		HintBroker.Instance.OffsetSign = config.OffsetSign;
 		HintBroker.Instance.OffsetFontSize = config.OffsetFontSize;
+		HintBroker.Instance.LockSlotPositions = config.LockSlotPositions;
 		HintBroker.Instance.VolatileRows = config.VolatileRows;
 		HintBroker.Instance.RowsPerPlugin = config.RowsPerPlugin;
 		HintBroker.Instance.PersistentRowsMax = config.PersistentRowsMax;

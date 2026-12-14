@@ -63,7 +63,7 @@ internal static class UpdateService
             Version current = ParseVersion(CurrentVersion());
             if (!MatchesGameScheme(latest))
             {
-                // 旧版本号(15.0.x)不属于“与游戏对齐”的新方案, 不能当成更新, 否则会被判定为降级/串版本。
+                // 版本号前三段必须与当前游戏一致; 历史 15.0.1/15.0.2 或旧 14.2.x 一律忽略。
                 Logger.Info("[HintChorus] " + Lang.Format("update.ignoredScheme", latest, current));
                 return;
             }
@@ -187,13 +187,14 @@ internal static class UpdateService
         return typeof(UpdateService).Assembly.GetName().Version?.ToString() ?? "0.0.0.0";
     }
 
-    /// <summary>版本号前两段必须与当前游戏一致, 才算同一套版本方案。</summary>
+    /// <summary>版本号前三段必须与当前游戏完全一致, 才算同一套版本方案(旧 15.0.1/15.0.2 不会误判为新版)。</summary>
     private static bool MatchesGameScheme(Version version)
     {
         try
         {
             return version.Major == GameCore.Version.Major
-                && version.Minor == GameCore.Version.Minor;
+                && version.Minor == GameCore.Version.Minor
+                && version.Build == GameCore.Version.Revision;
         }
         catch (Exception)
         {
