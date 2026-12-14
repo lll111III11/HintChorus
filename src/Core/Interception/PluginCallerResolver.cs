@@ -24,13 +24,17 @@ public static class PluginCallerResolver
 
 	static PluginCallerResolver()
 	{
-		TrustedNames = new string[42]
+		TrustedNames = new string[49]
 		{
 			"mscorlib", "netstandard", "System", "System.Core", "System.Runtime", "System.Private.CoreLib", "Microsoft.CSharp", "Assembly-CSharp", "Assembly-CSharp-firstpass", "Assembly-CSharp-Publicized",
+			// SCP:SL 15.0 起游戏主程序集拆分（Assembly-CSharp → Northwood.SCPSL / DigitalDust / Northwood.Versioning），
+			// 必须同样视为“受信任的游戏/框架程序集”，否则调用栈第一帧会落到 Northwood.SCPSL 上，
+			// 导致全部提示被误归因成插件 "Northwood.SCPSL"（HTML UI / 位置预设 / 归因全部失效）。
+			"Northwood.SCPSL", "Northwood.SCPSL-Publicized", "Northwood.Versioning", "DigitalDust",
 			"LabApi", "NorthwoodLib", "Pooling", "YamlDotNet", "Exiled", "Exiled.API", "Exiled.Loader", "Exiled.Events", "Exiled.CustomItems", "Newtonsoft.Json",
 			"Mono.Posix", "SemanticVersioning", "NAudio", "NLayer", "NVorbis", "Mirror", "Mirror.Components", "Mirror-Publicized", "CommandSystem.Core", "0Harmony",
 			"HarmonyLib", "Harmony", "UnityEngine", "UnityEngine.UI", "UnityEngine.UIElementsModule", "Unity.TextMeshPro", "Unity.Burst", "Unity.Collections", "Unity.Mathematics", "MEC",
-			"CustomEventHandler", "RueI"
+			"CustomEventHandler", "RueI", "UnityEngine.CoreModule", "UnityEngine.TextRenderingModule", "UnityEngine.IMGUIModule"
 		};
 		TrustedLookup = new HashSet<string>(TrustedNames, StringComparer.OrdinalIgnoreCase);
 		TrustedAssemblies = new HashSet<Assembly>();

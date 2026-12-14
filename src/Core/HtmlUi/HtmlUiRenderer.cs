@@ -102,29 +102,8 @@ namespace HintChorus.Core.HtmlUi
                         CssPath = File.Exists(css) ? css : string.Empty
                     });
                 }
-                // 自动转译插件映射表（PluginTranspiler 生成，保证范围内插件即使没有手写 overrides 也纳入 HTML UI）
-                string autoMap = Path.Combine(_templateDir, "auto-map.json");
-                if (File.Exists(autoMap))
-                {
-                    string mapJson = File.ReadAllText(autoMap, Encoding.UTF8);
-                    foreach (Match m in Regex.Matches(mapJson, "\"((?:\\\\.|[^\"\\\\])*)\"\\s*:\\s*\"([^\"]+)\""))
-                    {
-                        string plugin = m.Groups[1].Value.Replace("\\\"", "\"").Replace("\\\\", "\\");
-                        string template = m.Groups[2].Value.Replace("\\\"", "\"").Replace("\\\\", "\\");
-                        if (plugin.Length == 0 || template.Length == 0) continue;
-                        if (_bindings.Any(b => string.Equals(b.Plugin, plugin, StringComparison.OrdinalIgnoreCase))) continue;
-                        string html = Path.Combine(_templateDir, template + ".html");
-                        if (!File.Exists(html)) continue;
-                        string css = Path.Combine(_templateDir, template + ".css");
-                        _bindings.Add(new Binding
-                        {
-                            Plugin = plugin,
-                            TemplateId = template,
-                            HtmlPath = html,
-                            CssPath = File.Exists(css) ? css : string.Empty
-                        });
-                    }
-                }
+                // 绑定只来自 sailfar-ui-overrides.json —— 这就是“指定插件”清单。
+                // auto-map.json 仅记录自动生成的模板，不参与接管，避免全部插件都被拉进 HTML UI。
                 if (_bindings.Count > 0)
                 {
                     Logger.Info("[HintChorus] HTML UI 已接管插件: " + string.Join(", ", _bindings.Select(b => b.Plugin + "→" + b.TemplateId)));
@@ -181,7 +160,8 @@ namespace HintChorus.Core.HtmlUi
                     bool created = false;
                     if (!entries.TryGetValue(kv.Key, out CanvasEntry? entry))
                     {
-                        entry = CreateEntry(hub, kv.Key, binding);
+                        // 同一玩家同时有多个被接管插件时，按存活顺序向上错开，避免多张卡片叠在一起
+                        entry = CreateEntry(hub, kv.Key, binding, entries.Count);
                         if (entry == null) continue;
                         entries[kv.Key] = entry;
                         created = true;
@@ -189,7 +169,12 @@ namespace HintChorus.Core.HtmlUi
                     UpdateEntry(entry, kv.Key, plain);
                     if (created)
                     {
-                        try { entry.Canvas.Spawn(hub); }
+                        try
+                        {
+                            entry.Canvas.Spawn(hub);
+                            Logger.Info("[HintChorus] HTML UI → DisplayKit: 插件 " + kv.Key + " 使用模板 " + binding.TemplateId
+                                        + "（画布文本元素 " + entry.View.Texts.Count + " 个）");
+                        }
                         catch (Exception ex)
                         {
                             Logger.Warn("[HintChorus] HTML UI Spawn 失败: " + ex.Message);
@@ -216,7 +201,7 @@ namespace HintChorus.Core.HtmlUi
             }
         }
 
-        private CanvasEntry? CreateEntry(ReferenceHub hub, string owner, Binding binding)
+        private CanvasEntry? CreateEntry(ReferenceHub hub, string owner, Binding binding, int slot)
         {
             try
             {
@@ -231,7 +216,7 @@ namespace HintChorus.Core.HtmlUi
                 canvas.Size.Height = Length.Percent(100f);
                 canvas.Align.AlignItems = UnityEngine.UIElements.Align.Center;
                 canvas.Align.JustifyContent = UnityEngine.UIElements.Justify.FlexEnd;
-                canvas.Spacing.PaddingBottom = new Length(118f, LengthUnit.Pixel);
+                canvas.Spacing.PaddingBottom = new Length(118f + Math.Max(0, slot) * 160f, LengthUnit.Pixel);
                 HtmlView view = HtmlCssBuilder.Build(canvas, doc);
                 return new CanvasEntry { Canvas = canvas, View = view, TemplateId = binding.TemplateId };
             }
