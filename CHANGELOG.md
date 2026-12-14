@@ -9,7 +9,7 @@
 
 - **适配 SCP:SL 15.0.0 公共测试版**：游戏主体程序集由 `Assembly-CSharp.dll` 迁移到 `Northwood.SCPSL.dll`，`GameCore.Version` 迁至 `Northwood.Versioning.dll`，`MEC` 迁至 `DigitalDust.dll`；编译引用已同步切换，16 个 Harmony 补丁在新程序集上全部验证安装成功，插件已随 15.0 beta 服务器正常启用。
 - **HTML + CSS → DisplayKit 元素 UI（指定插件）**：新增 `HtmlCss` 解析器与 `HtmlUiRenderer`；读取 `sailfar-ui-overrides.json` 与 `templates/*.html/.css`，把登记插件的 Hint 内容自动转换为游戏内 **DisplayKit** 画布 / 文本元素 UI（每玩家独立画布）。EXPAS 已纳入 `auto-expas` / `auto-expas-np` 模板，并在 15.0 beta 服务器实测启用。
-- **配套独立分发**：`PluginTranspiler` 15.0.0 beta 转译器支持 `transpile_all: true`（尝试转译所有旧插件），并带中英双语地区语言检测；GitHub Release 内提供独立 ZIP。
+- **配套独立分发的 PluginTranspiler 15.0.0 beta 转译器（单文件 DLL）**：改为只需 `plugins\global\PluginTranspiler.dll` 一个文件，`PluginTranspiler.Core` / `PluginTranspiler.Runtime` / `Mono.Cecil` 已内嵌为资源；启动时自动释放到 `dependencies\global\`，随后立刻转译 `plugins\global` 中所有旧插件（`transpile_all: true`，带中英双语地区语言检测），本次启动即由 LabAPI 加载运行（未赶上则下一次重启生效）；GitHub Release 内提供独立 ZIP。
 - **版本对齐**：版本号改为 `15.0.0.0`；更新检查改为要求前三段与当前游戏版本完全一致，避免把历史 `15.0.1` / `15.0.2` 或 `14.2.x` 发行误判为更新。
 - **语言回退**：15.0 移除了 `ReferenceHub.playerPreferences`，原生译文提示无法再读取玩家客户端语言，自动回退服务器默认语言（不抛异常、不影响其它通道）。
 - **移除过期 API**：`PacketGovernor` 不再调用已废弃的 `UnityEngine.Object.GetInstanceID()`，构建恢复 0 警告 0 错误。

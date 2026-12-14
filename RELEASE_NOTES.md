@@ -8,7 +8,7 @@
 - **适配 SCP:SL 15.0.0 公共测试版**：跟随 `Assembly-CSharp` → `Northwood.SCPSL`、`GameCore.Version` → `Northwood.Versioning`、`MEC` → `DigitalDust` 的程序集迁移；16 个 Harmony 补丁已在 15.0 真实程序集上验证可安装。
 - **HTML + CSS → 游戏内 DisplayKit 元素 UI**：新增 HTML/CSS 解析与转换层；`sailfar-ui-overrides.json` 中登记的插件（EXPAS 已纳入）会把 Hint 文本套进 HTML + CSS 模板，转换为每玩家独立的 DisplayKit 画布/文本元素，而不是原生 TMP 提示。
 - **EXPAS 实测**：`auto-expas` / `auto-expas-np` 模板已生成，EXPAS 在 15.0 beta 服务器上成功启用（等级/SSS/音频/布局均正常初始化）。
-- **配套独立分发的 PluginTranspiler 15.0.0 beta 转译器**：支持 `transpile_all: true` 尝试转译所有旧插件，带中英双语地区语言检测；见 Release 资产 `PluginTranspiler-15.0.0-beta.zip`。
+- **配套独立分发的 PluginTranspiler 15.0.0 beta 转译器（单文件 DLL）**：只需 `plugins\global\PluginTranspiler.dll` 一个文件，Core / Runtime / Mono.Cecil 已内嵌；启动时自动释放依赖到 `dependencies\global\`，随后立刻转译 `plugins\global` 中所有旧插件（`transpile_all: true`，中英双语地区语言检测），本次启动即加载运行（未赶上则下一次重启生效）；见 Release 资产 `PluginTranspiler-15.0.0-beta.zip`。
 - Beta 提示：15.0.0 正式版发布后仍需重新核对补丁落点与 DisplayKit API，建议先在测试服使用。
 
 ## English
@@ -16,7 +16,7 @@
 - **Adapted for the SCP:SL 15.0.0 public beta**: tracks the `Assembly-CSharp` → `Northwood.SCPSL`, `GameCore.Version` → `Northwood.Versioning`, and `MEC` → `DigitalDust` migration; all 16 Harmony patches were verified against the real 15.0 assemblies.
 - **HTML + CSS → in-game DisplayKit element UI**: a new HTML/CSS parser and converter; plugins registered in `sailfar-ui-overrides.json` (EXPAS included) have their Hint text rendered through HTML + CSS templates into per-player DisplayKit canvases/text elements instead of the native TMP hint.
 - **EXPAS verified**: `auto-expas` / `auto-expas-np` templates are generated, and EXPAS enables successfully on the 15.0 beta server (levels / SSS / audio / layouts all initialized).
-- **Standalone PluginTranspiler 15.0.0 beta distribution**: supports `transpile_all: true` to try every legacy plugin, with Chinese/English region detection; see the `PluginTranspiler-15.0.0-beta.zip` release asset.
+- **Standalone PluginTranspiler 15.0.0 beta distribution (single-file DLL)**: only `plugins\global\PluginTranspiler.dll` is needed; Core / Runtime / Mono.Cecil are embedded as resources and auto-extracted to `dependencies\global\` at startup, then every legacy plugin in `plugins\global` is transpiled immediately (`transpile_all: true`, Chinese/English region detection) and loaded in the same restart (or the next one if startup ordering misses it); see the `PluginTranspiler-15.0.0-beta.zip` release asset.
 - Beta note: patch targets and DisplayKit APIs must be re-checked after the official 15.0.0 release; test-server use is recommended.
 
 ---
